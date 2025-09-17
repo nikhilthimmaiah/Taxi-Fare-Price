@@ -1,0 +1,81 @@
+# taxi_fare_model_user_input.py
+
+import np as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+
+# -----------------------------
+# 1. Create dummy taxi dataset
+# -----------------------------
+np.random.seed(42)
+n_samples = 200
+
+distance = np.random.uniform(1, 200, n_samples)          # km
+duration = distance * np.random.uniform(2, 4)           # minutes
+passengers = np.random.randint(1, 7, n_samples)         # 1–4 passengers
+fare = 40 + (distance * 10) + (duration * 2) + (passengers * 5) + np.random.normal(0, 10, n_samples)
+
+data = pd.DataFrame({
+    "distance_km": distance,
+    "duration_min": duration,
+    "passenger_count": passengers,
+    "fare": fare
+})
+
+# -----------------------------
+# 2. Split data
+# -----------------------------
+X = data[["distance_km", "duration_min", "passenger_count"]]
+y = data["fare"]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# -----------------------------
+# 3. Train model
+# -----------------------------
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# -----------------------------
+# 4. Evaluate
+# -----------------------------
+y_pred = model.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+
+print("Model Coefficients:", model.coef_)
+print("Intercept:", model.intercept_)
+print("Mean Absolute Error:", mae)
+print("Root Mean Squared Error:", rmse)
+
+# -----------------------------
+# 5. Take user input
+# -----------------------------
+print("\n--- Taxi Fare Prediction ---")
+try:
+    user_distance = float(input("Enter trip distance (km): "))
+    user_duration = float(input("Enter trip duration (minutes): "))
+    user_passengers = int(input("Enter passenger count: "))
+
+    user_trip = pd.DataFrame(
+        [[user_distance, user_duration, user_passengers]],
+        columns=["distance_km", "duration_min", "passenger_count"]
+    )
+
+    predicted_fare = model.predict(user_trip)
+    print(f"\nEstimated Fare: ₹{predicted_fare[0]:.2f}")
+except Exception as e:
+    print("Invalid input, please try again.", e)
+
+# -----------------------------
+# 6. Visualization
+# -----------------------------
+plt.scatter(data["distance_km"], data["fare"], alpha=0.6, label="Actual Fares")
+plt.xlabel("Distance (km)")
+plt.ylabel("Fare (₹)")
+plt.title("Taxi Fare vs Distance")
+plt.legend()
+plt.show()
